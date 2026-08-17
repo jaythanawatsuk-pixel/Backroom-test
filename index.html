@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>Backrooms 3D - Level 0</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    font-family: Arial, sans-serif;
+    touch-action: none;
+}
+
+#game {
+    position: fixed;
+    inset: 0;
+}
+
+#crosshair {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    background: white;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 5px white;
+    pointer-events: none;
+}
+
+/* ---------------- STAMINA ---------------- */
+
+#stamina-container {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+
+    width: 220px;
+    height: 18px;
+
+    border: 2px solid rgba(255,255,255,.9);
+    border-radius: 10px;
+
+    background: rgba(0,0,0,.45);
+
+    overflow: hidden;
+}
+
+#stamina-bar {
+    width: 100%;
+    height: 100%;
+
+    /* สีขาว */
+    background: #ffffff;
+
+    box-shadow:
+        0 0 8px rgba(255,255,255,.9);
+
+    transition:
+        width .1s linear,
+        opacity .2s;
+}
+
+#hint {
+    position: fixed;
+    top: 47px;
+    left: 20px;
+
+    color: rgba(255,255,255,.65);
+    font-size: 13px;
+
+    pointer-events: none;
+}
+
+/* ---------------- MOBILE CONTROLS ---------------- */
+
+#controls {
+    position: fixed;
+    left: 20px;
+    right: 20px;
+    bottom: 20px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+
+    pointer-events: none;
+}
+
+.dpad {
+    width: 175px;
+    height: 175px;
+
+    display: grid;
+    grid-template-columns: 55px 55px 55px;
+    grid-template-rows: 55px 55px 55px;
+    gap: 5px;
+
+    pointer-events: auto;
+}
+
+.btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    color: white;
+    font-size: 22px;
+
+    border:
+        2px solid rgba(255,255,255,.45);
+
+    border-radius: 12px;
+
+    background:
+        rgba(255,255,255,.13);
+
+    user-select: none;
+}
+
+.btn:active {
+    background: rgba(255,255,255,.35);
+}
+
+#up {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+#left {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+#right {
+    grid-column: 3;
+    grid-row: 2;
+}
+
+#down {
+    grid-column: 2;
+    grid-row: 3;
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    pointer-events: auto;
+}
+
+.action {
+    width: 75px;
+    height: 75px;
+
+    border-radius: 50%;
+
+    color: white;
+    font-weight: bold;
+    font-size: 13px;
+
+    border:
+        2px solid rgba(255,255,255,.65);
+
+    background:
+        rgba(40,40,40,.55);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+
+    user-select: none;
+}
+
+#run.active {
+    background: rgba(0,120,255,.7);
+}
+
+#flash.active {
+    background: rgba(255,220,80,.7);
+    color: #222;
+}
+
+/* ---------------- START SCREEN ---------------- */
+
+#start {
+    position: fixed;
+    inset: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    justify-content: center;
+    align-items: center;
+
+    background:
+        radial-gradient(
+            circle,
+            rgba(100,80,20,.2),
+            rgba(0,0,0,.94)
+        );
+
+    color: white;
+
+    z-index: 20;
+}
+
+#start h1 {
+    margin: 0 0 10px;
+    font-size: 42px;
+    letter-spacing: 5px;
+    color: #d5bd68;
+    text-shadow: 0 0 15px #8d7a3e;
+}
+
+#start p {
+    color: #aaa;
+    margin-bottom: 25px;
+}
+
+#start button {
+    padding: 14px 35px;
+
+    background: #b39a4c;
+    color: white;
+
+    border: 0;
+    border-radius: 8px;
+
+    font-size: 18px;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game"></div>
+
+<div id="crosshair"></div>
+
+<div id="stamina-container">
+    <div id="stamina-bar"></div>
+</div>
+
+<div id="hint">
+    WASD เดิน • Shift วิ่ง • เมาส์หัน • F เปิดไฟฉาย
+</div>
+
+<div id="controls">
+
+    <div class="dpad">
+        <div class="btn" id="up">▲</div>
+        <div class="btn" id="left">◀</div>
+        <div class="btn" id="right">▶</div>
+        <div class="btn" id="down">▼</div>
+    </div>
+
+    <div class="actions">
+        <div class="action" id="run">
+            RUN
+        </div>
+
+        <div class="action active" id="flash">
+            LIGHT
+        </div>
+    </div>
+
+</div>
+
+<div id="start">
+    <h1>BACKROOMS</h1>
+    <p>Level 0 — The Lobby</p>
+    <button id="startButton">
+        ENTER
+    </button>
+</div>
+
+<!-- Three.js -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script>
+/* =========================================================
+   BACKROOMS 3D
+========================================================= */
+
+let scene;
+let camera;
+let renderer;
+
+let clock;
+
+let player;
+let flashlight;
+
+let keys = {
+    forward: false,
+    backward: false,
+    left: false,
+    right: false,
+    run: false
+};
+
+let touchLook = false;
+let lastTouchX = 0;
+let lastTouchY = 0;
+
+let yaw = 0;
+let pitch = 0;
+
+let stamina = 100;
+
+const SPEED = 4;
+const RUN_SPEED = 7;
+
+const PLAYER_HEIGHT = 1.7;
+
+const MAP_SIZE = 70;
+const ROOM_SIZE = 4;
+
+const walls = [];
+
+const collisionBox = new THREE.Box3();
+
+const raycaster = new THREE.Raycaster();
+
+
+/* =========================================================
+   INIT
+========================================================= */
+
+function init() {
+
+    scene = new THREE.Scene();
+
+    /*
+        สีเหลืองหม่นแบบภาพ Backrooms
+    */
+    scene.background =
+        new THREE.Color(0x151208);
+
+    /*
+        หมอกทำให้ไกลออกไปมืด
+    */
+    scene.fog =
+        new THREE.FogExp2(
+            0x5e542e,
+            0.025
+        );
+
+
+    /* CAMERA */
+
+    camera = new THREE.PerspectiveCamera(
+        75,
+        window.innerWidth / window.innerHeight,
+        0.05,
+        1000
+    );
+
+    camera.position.set(
+        0,
+        PLAYER_HEIGHT,
+        0
+    );
+
+
+    /* RENDERER */
+
+    renderer = new THREE.WebGLRenderer({
+        antialias: true
+    });
+
+    renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, 2)
+    );
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+    renderer.shadowMap.enabled = true;
+
+    renderer.shadowMap.type =
+        THREE.PCFSoftShadowMap;
+
+    renderer.outputColorSpace =
+        THREE.SRGBColorSpace;
+
+    renderer.toneMapping =
+        THREE.ACESFilmicToneMapping;
+
+    renderer.toneMappingExposure = 0.85;
+
+    document
+        .getElementById("game")
+        .appendChild(renderer.domElement);
+
+
+    clock = new THREE.Clock();
+
+
+    createMaterials();
+
+    createFloor();
+
+    createCeiling();
+
+    createBackrooms();
+
+    createLights();
+
+    createFlashlight();
+
+    createPlayer();
+
+    setupInput();
+
+    window.addEventListener(
+        "resize",
+        resize
+    );
+
+    animate();
+}
+
+
+/* =========================================================
+   MATERIALS
+========================================================= */
+
+let wallMaterial;
+let floorMaterial;
+let ceilingMaterial;
+
+function createMaterials() {
+
+    /*
+        ผนังสีเหลืองเก่า
+    */
+    wallMaterial =
+        new THREE.MeshStandardMaterial({
+            color: 0xb59d56,
+            roughness: 0.92,
+            metalness: 0
+        });
+
+    /*
+        พื้นพรม
+    */
+    floorMaterial =
+        new THREE.MeshStandardMaterial({
+            color: 0x9d8746,
+            roughness: 1,
+            metalness: 0
+        });
+
+    /*
+        ฝ้าเพดาน
+    */
+    ceilingMaterial =
+        new THREE.MeshStandardMaterial({
+            color: 0xb5a45e,
+            roughness: .9
+        });
+}
+
+
+/* =========================================================
+   FLOOR
+========================================================= */
+
+function createFloor() {
+
+    const geometry =
+        new THREE.PlaneGeometry(
+            MAP_SIZE,
+            MAP_SIZE
+        );
+
+    const floor =
+        new THREE.Mesh(
+            geometry,
+            floorMaterial
+        );
+
+    floor.rotation.x =
+        -Math.PI / 2;
+
+    floor.receiveShadow = true;
+
+    scene.add(floor);
+}
+
+
+/* =========================================================
+   CEILING
+========================================================= */
+
+function createCeiling() {
+
+    const geometry =
+        new THREE.PlaneGeometry(
+            MAP_SIZE,
+            MAP_SIZE
+        );
+
+    const ceiling =
+        new THREE.Mesh(
+            geometry,
+            ceilingMaterial
+        );
+
+    ceiling.rotation.x =
+        Math.PI / 2;
+
+    ceiling.position.y = 4;
+
+    scene.add(ceiling);
+}
+
+
+/* =========================================================
+   WALL
+========================================================= */
+
+function createWall(
+    x,
+    z,
+    width,
+    depth,
+    height = 4
+) {
+
+    const geometry =
+        new THREE.BoxGeometry(
+            width,
+            height,
+            depth
+        );
+
+    const wall =
+        new THREE.Mesh(
+            geometry,
+            wallMaterial
+        );
+
+    wall.position.set(
+        x,
+        height / 2,
+        z
+    );
+
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+
+    scene.add(wall);
+
+    walls.push(wall);
+
+    return wall;
+}
+
+
+/* =========================================================
+   BACKROOMS GENERATOR
+========================================================= */
+
+function createBackrooms() {
+
+    const half =
+        MAP_SIZE / 2;
+
+    /*
+        ขอบแผนที่
+    */
+
+    createWall(
+        0,
+        -half,
+        MAP_SIZE,
+        .5
+    );
+
+    createWall(
+        0,
+        half,
+        MAP_SIZE,
+        .5
+    );
+
+    createWall(
+        -half,
+        0,
+        .5,
+        MAP_SIZE
+    );
+
+    createWall(
+        half,
+        0,
+        .5,
+        MAP_SIZE
+    );
+
+
+    /*
+        เสาและกำแพงสุ่ม
+    */
+
+    const grid = 5;
+
+    for (
+        let x = -half + 5;
+        x < half - 5;
+        x += grid
+    ) {
+
+        for (
+            let z = -half + 5;
+            z < half - 5;
+            z += grid
+        ) {
+
+            /*
+                เว้นบริเวณเริ่มต้น
+            */
+
+            if (
+                Math.abs(x) < 8 &&
+                Math.abs(z) < 8
+            ) {
+                continue;
+            }
+
+            const random =
+                Math.random();
+
+            /*
+                เสาขนาดใหญ่
+            */
+
+            if (random < .25) {
+
+                createWall(
+                    x,
+                    z,
+                    2.4,
+                    2.4,
+                    4
+                );
+
+            }
+
+            /*
+                กำแพงแนวนอน
+            */
+
+            else if (random < .38) {
+
+                createWall(
+                    x,
+                    z,
+                    4.5,
+                    .7,
+                    4
+                );
+
+            }
+
+            /*
+                กำแพงแนวตั้ง
+            */
+
+            else if (random < .50) {
+
+                createWall(
+                    x,
+                    z,
+                    .7,
+                    4.5,
+                    4
+                );
+            }
+        }
+    }
+}
+
+
+/* =========================================================
+   CEILING LIGHTS
+========================================================= */
+
+function createLights() {
+
+    /*
+        Ambient แสงพื้นฐาน
+    */
+
+    const ambient =
+        new THREE.HemisphereLight(
+            0xffe9a0,
+            0x302814,
+            .38
+        );
+
+    scene.add(ambient);
+
+
+    /*
+        ไฟเพดานจำนวนมาก
+    */
+
+    for (
+        let x = -30;
+        x <= 30;
+        x += 6
+    ) {
+
+        for (
+            let z = -30;
+            z <= 30;
+            z += 6
+        ) {
+
+            createCeilingLight(
+                x,
+                z
+            );
+        }
+    }
+}
+
+
+/* =========================================================
+   SINGLE CEILING LIGHT
+========================================================= */
+
+function createCeilingLight(x, z) {
+
+    /*
+        แผ่นไฟ fluorescent
+    */
+
+    const lightPanel =
+        new THREE.Mesh(
+            new THREE.BoxGeometry(
+                2.3,
+                .08,
+                1
+            ),
+            new THREE.MeshBasicMaterial({
+                color: 0xfff4c7
+            })
+        );
+
+    lightPanel.position.set(
+        x,
+        3.92,
+        z
+    );
+
+    scene.add(lightPanel);
+
+
+    /*
+        PointLight
+
+        ไม่สว่างมากเกินไป
+        เพื่อให้เกิดพื้นที่มืดระหว่างเสา
+    */
+
+    const light =
+        new THREE.PointLight(
+            0xffedb0,
+            3,
+            9
+        );
+
+    light.position.set(
+        x,
+        3.7,
+        z
+    );
+
+    light.castShadow = false;
+
+    scene.add(light);
+}
+
+
+/* =========================================================
+   FLASHLIGHT
+========================================================= */
+
+function createFlashlight() {
+
+    flashlight =
+        new THREE.SpotLight(
+            0xfff4cf,
+            8,
+            25,
+            THREE.MathUtils.degToRad(24),
+            .55,
+            1.4
+        );
+
+    flashlight.position.set(
+        0,
+        PLAYER_HEIGHT,
+        0
+    );
+
+    flashlight.castShadow = true;
+
+    flashlight.shadow.mapSize.width = 1024;
+    flashlight.shadow.mapSize.height = 1024;
+
+    scene.add(flashlight);
+
+    scene.add(
+        flashlight.target
+    );
+
+    flashlight.target.position.set(
+        0,
+        PLAYER_HEIGHT,
+        -5
+    );
+}
+
+
+/* =========================================================
+   PLAYER
+========================================================= */
+
+function createPlayer() {
+
+    player = {
+        position: new THREE.Vector3(
+            0,
+            PLAYER_HEIGHT,
+            0
+        )
+    };
+
+    camera.position.copy(
+        player.position
+    );
+}
+
+
+/* =========================================================
+   INPUT
+========================================================= */
+
+function setupInput() {
+
+    /*
+        Keyboard
+    */
+
+    window.addEventListener(
+        "keydown",
+        e => {
+
+            if (
+                e.key === "w" ||
+                e.key === "W"
+            )
+                keys.forward = true;
+
+            if (
+                e.key === "s" ||
+                e.key === "S"
+            )
+                keys.backward = true;
+
+            if (
+                e.key === "a" ||
+                e.key === "A"
+            )
+                keys.left = true;
+
+            if (
+                e.key === "d" ||
+                e.key === "D"
+            )
+                keys.right = true;
+
+            if (e.key === "Shift")
+                keys.run = true;
+
+            if (
+                e.key === "f" ||
+                e.key === "F"
+            ) {
+
+                flashlight.visible =
+                    !flashlight.visible;
+
+                document
+                    .getElementById("flash")
+                    .classList.toggle(
+                        "active",
+                        flashlight.visible
+                    );
+            }
+        }
+    );
+
+
+    window.addEventListener(
+        "keyup",
+        e => {
+
+            if (
+                e.key === "w" ||
+                e.key === "W"
+            )
+                keys.forward = false;
+
+            if (
+                e.key === "s" ||
+                e.key === "S"
+            )
+                keys.backward = false;
+
+            if (
+                e.key === "a" ||
+                e.key === "A"
+            )
+                keys.left = false;
+
+            if (
+                e.key === "d" ||
+                e.key === "D"
+            )
+                keys.right = false;
+
+            if (e.key === "Shift")
+                keys.run = false;
+        }
+    );
+
+
+    /*
+        Mouse Look
+    */
+
+    renderer.domElement.addEventListener(
+        "click",
+        () => {
+
+            if (
+                document.pointerLockElement !==
+                renderer.domElement
+            ) {
+
+                renderer.domElement.requestPointerLock();
+            }
+        }
+    );
+
+
+    document.addEventListener(
+        "mousemove",
+        e => {
+
+            if (
+                document.pointerLockElement !==
+                renderer.domElement
+            )
+                return;
+
+            yaw -= e.movementX * .0022;
+
+            pitch -= e.movementY * .0022;
+
+            pitch =
+                Math.max(
+                    -1.4,
+                    Math.min(
+                        1.4,
+                        pitch
+                    )
+                );
+        }
+    );
+
+
+    /*
+        Touch Look
+    */
+
+    renderer.domElement.addEventListener(
+        "touchstart",
+        e => {
+
+            if (!e.touches.length)
+                return;
+
+            const t =
+                e.touches[0];
+
+            touchLook = true;
+
+            lastTouchX = t.clientX;
+            lastTouchY = t.clientY;
+        },
+        { passive: false }
+    );
+
+
+    renderer.domElement.addEventListener(
+        "touchmove",
+        e => {
+
+            e.preventDefault();
+
+            if (!touchLook)
+                return;
+
+            const t =
+                e.touches[0];
+
+            const dx =
+                t.clientX -
+                lastTouchX;
+
+            const dy =
+                t.clientY -
+                lastTouchY;
+
+            yaw -= dx * .008;
+
+            pitch -= dy * .008;
+
+            pitch =
+                Math.max(
+                    -1.4,
+                    Math.min(
+                        1.4,
+                        pitch
+                    )
+                );
+
+            lastTouchX =
+                t.clientX;
+
+            lastTouchY =
+                t.clientY;
+
+        },
+        { passive: false }
+    );
+
+
+    renderer.domElement.addEventListener(
+        "touchend",
+        () => {
+            touchLook = false;
+        }
+    );
+
+
+    /*
+        Mobile buttons
+    */
+
+    bindButton(
+        "up",
+        "forward"
+    );
+
+    bindButton(
+        "down",
+        "backward"
+    );
+
+    bindButton(
+        "left",
+        "left"
+    );
+
+    bindButton(
+        "right",
+        "right"
+    );
+
+
+    /*
+        Run
+    */
+
+    const run =
+        document.getElementById(
+            "run"
+        );
+
+    function toggleRun(e) {
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        keys.run =
+            !keys.run;
+
+        run.classList.toggle(
+            "active",
+            keys.run
+        );
+    }
+
+    run.addEventListener(
+        "touchstart",
+        toggleRun,
+        { passive: false }
+    );
+
+    run.addEventListener(
+        "mousedown",
+        toggleRun
+    );
+
+
+    /*
+        Flashlight
+    */
+
+    const flash =
+        document.getElementById(
+            "flash"
+        );
+
+    function toggleFlash(e) {
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        flashlight.visible =
+            !flashlight.visible;
+
+        flash.classList.toggle(
+            "active",
+            flashlight.visible
+        );
+    }
+
+    flash.addEventListener(
+        "touchstart",
+        toggleFlash,
+        { passive: false }
+    );
+
+    flash.addEventListener(
+        "mousedown",
+        toggleFlash
+    );
+}
+
+
+/* =========================================================
+   MOBILE BUTTON BINDING
+========================================================= */
+
+function bindButton(
+    id,
+    key
+) {
+
+    const button =
+        document.getElementById(id);
+
+    const start = e => {
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        keys[key] = true;
+    };
+
+    const end = e => {
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        keys[key] = false;
+    };
+
+    button.addEventListener(
+        "touchstart",
+        start,
+        { passive: false }
+    );
+
+    button.addEventListener(
+        "touchend",
+        end,
+        { passive: false }
+    );
+
+    button.addEventListener(
+        "touchcancel",
+        end,
+        { passive: false }
+    );
+
+    button.addEventListener(
+        "mousedown",
+        start
+    );
+
+    button.addEventListener(
+        "mouseup",
+        end
+    );
+
+    button.addEventListener(
+        "mouseleave",
+        end
+    );
+}
+
+
+/* =========================================================
+   COLLISION
+========================================================= */
+
+function canMoveTo(
+    position
+) {
+
+    /*
+        Player collision radius
+    */
+
+    const radius = .35;
+
+    collisionBox.set(
+        new THREE.Vector3(
+            position.x - radius,
+            .1,
+            position.z - radius
+        ),
+        new THREE.Vector3(
+            position.x + radius,
+            3,
+            position.z + radius
+        )
+    );
+
+
+    for (
+        const wall of walls
+    ) {
+
+        const wallBox =
+            new THREE.Box3()
+                .setFromObject(wall);
+
+        if (
+            collisionBox.intersectsBox(
+                wallBox
+            )
+        ) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+
+/* =========================================================
+   MOVEMENT
+========================================================= */
+
+function updatePlayer(dt) {
+
+    let forward = 0;
+    let side = 0;
+
+    if (keys.forward)
+        forward += 1;
+
+    if (keys.backward)
+        forward -= 1;
+
+    if (keys.right)
+        side += 1;
+
+    if (keys.left)
+        side -= 1;
+
+
+    const moving =
+        forward !== 0 ||
+        side !== 0;
+
+
+    /*
+        Stamina
+    */
+
+    if (
+        moving &&
+        keys.run &&
+        stamina > 0
+    ) {
+
+        stamina -=
+            28 * dt;
+
+    } else {
+
+        stamina +=
+            moving ? 8 * dt : 18 * dt;
+    }
+
+    stamina =
+        THREE.MathUtils.clamp(
+            stamina,
+            0,
+            100
+        );
+
+
+    const staminaBar =
+        document.getElementById(
+            "stamina-bar"
+        );
+
+    staminaBar.style.width =
+        stamina + "%";
+
+
+    /*
+        ถ้า stamina หมด
+        ห้ามวิ่ง
+    */
+
+    const running =
+        keys.run &&
+        stamina > 0;
+
+
+    const speed =
+        running
+            ? RUN_SPEED
+            : SPEED;
+
+
+    if (!moving)
+        return;
+
+
+    const length =
+        Math.sqrt(
+            forward * forward +
+            side * side
+        );
+
+    forward /= length;
+    side /= length;
+
+
+    /*
+        ทิศทางกล้อง
+    */
+
+    const direction =
+        new THREE.Vector3();
+
+    camera.getWorldDirection(
+        direction
+    );
+
+    direction.y = 0;
+
+    direction.normalize();
+
+
+    const right =
+        new THREE.Vector3(
+            -direction.z,
+            0,
+            direction.x
+        );
+
+
+    const movement =
+        new THREE.Vector3();
+
+    movement.addScaledVector(
+        direction,
+        forward * speed * dt
+    );
+
+    movement.addScaledVector(
+        right,
+        side * speed * dt
+    );
+
+
+    /*
+        ทดลองแกน X
+    */
+
+    const nextX =
+        player.position.clone();
+
+    nextX.x += movement.x;
+
+    if (
+        canMoveTo(nextX)
+    ) {
+
+        player.position.x =
+            nextX.x;
+    }
+
+
+    /*
+        ทดลองแกน Z
+    */
+
+    const nextZ =
+        player.position.clone();
+
+    nextZ.z += movement.z;
+
+    if (
+        canMoveTo(nextZ)
+    ) {
+
+        player.position.z =
+            nextZ.z;
+    }
+}
+
+
+/* =========================================================
+   CAMERA
+========================================================= */
+
+function updateCamera() {
+
+    camera.position.copy(
+        player.position
+    );
+
+    camera.rotation.order =
+        "YXZ";
+
+    camera.rotation.y =
+        yaw;
+
+    camera.rotation.x =
+        pitch;
+
+
+    /*
+        Flashlight ติดกับกล้อง
+    */
+
+    flashlight.position.copy(
+        camera.position
+    );
+
+
+    const direction =
+        new THREE.Vector3(
+            0,
+            0,
+            -1
+        );
+
+    direction.applyQuaternion(
+        camera.quaternion
+    );
+
+    flashlight.target.position.copy(
+        camera.position
+    );
+
+    flashlight.target.position.add(
+        direction.multiplyScalar(10)
+    );
+}
+
+
+/* =========================================================
+   LIGHTING
+========================================================= */
+
+/*
+    แสงจางรอบตัวผู้เล่น
+    รัศมี = 5 เมตร
+
+    ใช้ PointLight ขนาดเล็ก
+    เพื่อให้ตรงกลางเห็นพื้นเล็กน้อย
+    แต่ไม่สว่างทั่วห้อง
+*/
+
+let ambientPlayerLight;
+
+function createPlayerAmbientLight() {
+
+    ambientPlayerLight =
+        new THREE.PointLight(
+            0xffe9a0,
+            0.35,
+            5,
+            2
+        );
+
+    scene.add(
+        ambientPlayerLight
+    );
+}
+
+
+/* =========================================================
+   ANIMATION
+========================================================= */
+
+function animate() {
+
+    requestAnimationFrame(
+        animate
+    );
+
+    const dt =
+        Math.min(
+            clock.getDelta(),
+            .05
+        );
+
+    updatePlayer(dt);
+
+    updateCamera();
+
+    if (ambientPlayerLight) {
+
+        ambientPlayerLight.position.copy(
+            player.position
+        );
+    }
+
+    renderer.render(
+        scene,
+        camera
+    );
+}
+
+
+/* =========================================================
+   RESIZE
+========================================================= */
+
+function resize() {
+
+    camera.aspect =
+        window.innerWidth /
+        window.innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+}
+
+
+/* =========================================================
+   START
+========================================================= */
+
+document
+    .getElementById("startButton")
+    .addEventListener(
+        "click",
+        () => {
+
+            document
+                .getElementById("start")
+                .style.display =
+                "none";
+
+            createPlayerAmbientLight();
+
+            renderer.domElement.requestPointerLock?.();
+
+        }
+    );
+
+
+/* =========================================================
+   START GAME
+========================================================= */
+
+init();
+
+</script>
+
+</body>
+</html>
